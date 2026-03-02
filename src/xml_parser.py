@@ -8,32 +8,30 @@ def string_to_tokens(s):
     s = s.replace('>', f'>{sep}')
     tokens = s.split(sep)
 
+    # CDATA and comments to be handled here (forthcoming)
+    # <![CDATA[ ... ]]>
+    # <!-- -->
+
     return tokens
 
 def token_parser_pd(tokens):
-
-    def here_mask(s_start, s_end):
-        return (
-            src.utils.start_end_mask(df, s_start, s_end, col='tokens')
-            & df['category'].isna()
-        )
 
     df = pd.DataFrame(tokens, columns=['tokens'])
     df['category'] = None
 
     mask_dict = {
-        'comment' : ('<!--', '>'),
-        'instruction' : ('<!', '>'),
-        'declaration' : ('<?', '>'),
-        'emel' : ('<', '/>'),
-        'end' : ('</', '>'),
         'start' : ('<', '>'),
+        'end' : ('</', '>'),
+        'emel' : ('<', '/>'),
+        'declaration' : ('<?', '>'),
+        'instruction' : ('<!', '>'),
+        'comment' : ('<!--', '>'),
     }
 
     # recognition of malforms (tokens containing only <, only >, > before <, etc.) forthcoming
 
     for cat, start_end in mask_dict.items():
-        mask = here_mask(*start_end)
+        mask = src.utils.start_end_mask(df, *start_end, col='tokens')
         df.loc[mask, 'category'] = cat
 
     print(df)
