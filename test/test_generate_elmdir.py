@@ -20,7 +20,7 @@ def main():
     
     # df_elmdir shows the location of start and end tags (i.e. boundaries) of each non-empty element
     df_elmdir = src.generate_elmdir.create_elmdir(df)
-    df_elmdir = src.generate_elmdir.obtain_tags(df_elmdir)   # 'token' -->
+    df_elmdir, df_integrity = src.generate_elmdir.obtain_tags(df_elmdir)   # 'token' -->        
     df_elmdir = df_elmdir.loc[:, ['main_id', 'tag', 'atr']]    # , 'atr' if desired
 
     df_elmdir_all_columns = [('main_id', 'fin'), ('main_id', 'ini'),
