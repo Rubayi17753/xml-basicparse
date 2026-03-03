@@ -1,0 +1,1 @@
+markdown-enum "test/sample.md" "test/sample_numbered.md"

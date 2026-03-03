@@ -1,38 +1,28 @@
 import pandas as pd
-import src.utils
+import src.generate_elmdir
 
-def string_to_tokens(s):
+def generate_elmdir(xml_text):
 
-    sep = '\x1f'
-    s = s.replace('<', f'{sep}<')
-    s = s.replace('>', f'>{sep}')
-    tokens = s.split(sep)
+    tokens = src.generate_elmdir.string_to_tokens(xml_text, line_break='¶', quote_char='“')
+    df = src.generate_elmdir.token_categorisation(tokens)    # tokens --> ['token', 'cat', 'push_pull']
+    
+    push_pulls = df['push_pull'].to_list()
+    layers = src.generate_elmdir.obtain_layer_numbers(push_pulls)
+    df['layer'] = pd.Series(layers) # --> ['layer']
+    df = src.generate_elmdir.obtain_element_id(df)   # --> ['element_id']   
+    
+    # df_elmdir shows the location of start and end tags (i.e. boundaries) of each non-empty element
+    df_elmdir = src.generate_elmdir.create_elmdir(df)
+    df_elmdir = src.generate_elmdir.obtain_tags(df_elmdir)   # 'token' -->
+    df_elmdir = df_elmdir.loc[:, ['main_id', 'tag', 'atr']]    # , 'atr' if desired
 
-    # CDATA and comments to be handled here (forthcoming)
-    # <![CDATA[ ... ]]>
-    # <!-- -->
+    df_elmdir_all_columns = [('main_id', 'fin'), ('main_id', 'ini'),
+            ('token', 'fin'), ('token', 'ini'),
+            ('push_pull', 'fin'), ('push_pull', 'ini'),
+            ('ini_tag_atr', ''), ('ini_tag', ''), ('ini_atr', ''),
+            ('fin_tag', ''),
+            ('tag', ''), ('atr', '')]
 
-    return tokens
+    df_tags_inv = src.generate_elmdir.create_tags_inv(df_elmdir, include_atr=0)
 
-def token_parser_pd(tokens):
-
-    df = pd.DataFrame(tokens, columns=['tokens'])
-    df['category'] = None
-
-    mask_dict = {
-        'start' : ('<', '>'),
-        'end' : ('</', '>'),
-        'emel' : ('<', '/>'),
-        'declaration' : ('<?', '>'),
-        'instruction' : ('<!', '>'),
-        'comment' : ('<!--', '>'),
-    }
-
-    # recognition of malforms (tokens containing only <, only >, > before <, etc.) forthcoming
-
-    for cat, start_end in mask_dict.items():
-        mask = src.utils.start_end_mask(df, *start_end, col='tokens')
-        df.loc[mask, 'category'] = cat
-
-    print(df)
-    exit()
+    return df, df_elmdir, df_tags_inv

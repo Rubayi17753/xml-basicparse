@@ -1,0 +1,40 @@
+import pandas as pd
+import src.generate_elmdir
+
+def main():
+
+    xml_fp = 'test/sample.xml'
+    out_fp = 'test/sample.md'
+
+    with open(xml_fp, 'r', encoding='utf-8') as f:
+        xml_text = f.read()
+
+    tokens = src.generate_elmdir.string_to_tokens(xml_text, line_break='¶', quote_char='“')
+    df = src.generate_elmdir.token_categorisation(tokens)    # tokens --> ['token', 'cat', 'push_pull']
+    
+    push_pulls = df['push_pull'].to_list()
+    layers = src.generate_elmdir.obtain_layer_numbers(push_pulls)
+    df['layer'] = pd.Series(layers) # --> ['layer']
+
+    df = src.generate_elmdir.obtain_element_id(df)   # --> ['element_id']   
+    
+    # df_elmdir shows the location of start and end tags (i.e. boundaries) of each non-empty element
+    df_elmdir = src.generate_elmdir.create_elmdir(df)
+    df_elmdir = src.generate_elmdir.obtain_tags(df_elmdir)   # 'token' -->
+    df_elmdir = df_elmdir.loc[:, ['main_id', 'tag', 'atr']]    # , 'atr' if desired
+
+    df_elmdir_all_columns = [('main_id', 'fin'), ('main_id', 'ini'),
+            ('token', 'fin'), ('token', 'ini'),
+            ('push_pull', 'fin'), ('push_pull', 'ini'),
+            ('ini_tag_atr', ''), ('ini_tag', ''), ('ini_atr', ''),
+            ('fin_tag', ''),
+            ('tag', ''), ('atr', '')]
+
+    df_tags_inv = src.generate_elmdir.create_tags_inv(df_elmdir, include_atr=0)
+
+    print(df)
+    print(df_elmdir)
+    print(df_tags_inv)
+
+    # df = src.xml_to_md.generate_md(df)
+    # df['text'].to_csv(out_fp, header=None, index=False)
