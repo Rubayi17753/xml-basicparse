@@ -1,5 +1,6 @@
 import pandas as pd
 import src.generate_elmdir
+import src.xml_parser
 
 def main():
 
@@ -32,9 +33,14 @@ def main():
 
     df_tags_inv = src.generate_elmdir.create_tags_inv(df_elmdir, include_atr=0)
 
-    print(df)
-    print(df_elmdir)
-    print(df_tags_inv)
+    # print(df)
+    # print(df_elmdir)
+    # print(df_tags_inv)
+
+    tag_set = (('section', 'tag'), ('title', ''), ('author', 'content'), 
+                ('empty-element-example/', ''), ('?xml', '')
+                )
+    xml_text_extract = src.xml_parser.extract_elements(tag_set, tokens, df_elmdir)
 
     # df = src.xml_to_md.generate_md(df)
     # df['text'].to_csv(out_fp, header=None, index=False)

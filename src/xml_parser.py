@@ -1,3 +1,4 @@
+from itertools import chain
 import pandas as pd
 import src.generate_elmdir
 
@@ -27,9 +28,16 @@ def generate_elmdir(xml_text):
 
     return tokens, df, df_elmdir, df_tags_inv, df_integrity
 
-def extract_elements(tags, tokens, df_elmdir):
+def extract_elements(tag_set, tokens, df_elmdir):
 
     """
+
+    Return text associated with tags given in tag_set.
+    
+    Note: The list of extracted tokens are unique and sorted by index number
+    i.e. the order they appear in the xml,
+    though in most cases indexes differ from row numbers due to the dropping of empty rows.
+
     tag_set (iterable)
     ((tag1, extract_mode1), (tag2, extract_mode2), ...)
 
@@ -52,6 +60,39 @@ def extract_elements(tags, tokens, df_elmdir):
     
     """
     
-    df = df_elmdir.copy()[df.isin(tags)]
-    df = df
+    extract_modes = {'tag', 'content'}
+
+    x = lambda v : v if v in extract_modes else ''
+    tag_dict = {k : x(v) for (k, v) in tag_set}
+
+    df = df_elmdir.copy()
+    df['extract_mode'] = df['tag'].map(tag_dict)
+    df = df[~df['extract_mode'].isna()]
+
+    def get_ids(i, f, mode):
+
+        # empty tags
+        if f < 0:
+            ids = (i,)
+
+        # non-empty tags
+        else:
+            if mode == 'tag':
+                ids = (i, f)
+            elif mode == 'content':
+                ids = tuple(range(i-1, f))
+            else:
+                ids = tuple(range(i, f+1))
+        
+        return ids
+
+    extracted_ids = tuple((get_ids(i, f, mode) 
+                            for (i, f, mode) 
+                            in zip(df['main_id', 'ini'], df['main_id', 'fin'], df['extract_mode', ''])
+                        ))
+    extracted_ids = tuple(sorted(chain.from_iterable(extracted_ids)))
+    extracted_ids = tuple(dict.fromkeys(extracted_ids))
+    output = '\n'.join((tokens[i] for i in extracted_ids))
+
+    return output
     
