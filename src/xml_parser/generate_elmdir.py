@@ -1,5 +1,5 @@
 import pandas as pd
-import src.utils
+import src.xml_parser.utils
 
 def string_to_tokens(s, line_break=None, quote_char=None):
 
@@ -41,7 +41,7 @@ def token_categorisation(tokens):
 
     df['cat'] = None
     for cat, start_end in mask_dict.items():
-        mask = src.utils.start_end_mask(df, *start_end, col='token')
+        mask = src.xml_parser.utils.start_end_mask(df, *start_end, col='token')
         df.loc[mask, 'cat'] = cat
 
     df['push_pull'] = 0

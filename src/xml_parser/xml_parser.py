@@ -1,20 +1,20 @@
 from itertools import chain
 import pandas as pd
-import src.generate_elmdir
+import src.xml_parser.generate_elmdir
 
 def generate_elmdir(xml_text):
 
-    tokens = src.generate_elmdir.string_to_tokens(xml_text) # , line_break='¶', quote_char='“'
-    df = src.generate_elmdir.token_categorisation(tokens)    # tokens --> ['token', 'cat', 'push_pull']
+    tokens = src.xml_parser.generate_elmdir.string_to_tokens(xml_text) # , line_break='¶', quote_char='“'
+    df = src.xml_parser.generate_elmdir.token_categorisation(tokens)    # tokens --> ['token', 'cat', 'push_pull']
     
     push_pulls = df['push_pull'].to_list()
-    layers = src.generate_elmdir.obtain_layer_numbers(push_pulls)
+    layers = src.xml_parser.generate_elmdir.obtain_layer_numbers(push_pulls)
     df['layer'] = pd.Series(layers) # --> ['layer']
-    df = src.generate_elmdir.obtain_element_id(df)   # --> ['element_id']   
+    df = src.xml_parser.generate_elmdir.obtain_element_id(df)   # --> ['element_id']   
     
     # df_elmdir shows the location of start and end tags (i.e. boundaries) of each non-empty element
-    df_elmdir = src.generate_elmdir.create_elmdir(df)
-    df_elmdir, df_integrity = src.generate_elmdir.obtain_tags(df_elmdir, check_integrity=1)   # 'token' -->
+    df_elmdir = src.xml_parser.generate_elmdir.create_elmdir(df)
+    df_elmdir, df_integrity = src.xml_parser.generate_elmdir.obtain_tags(df_elmdir, check_integrity=1)   # 'token' -->
     df_elmdir = df_elmdir.loc[:, ['main_id', 'tag', 'atr']]    # , 'atr' if desired
 
     df_elmdir_all_columns = [('main_id', 'fin'), ('main_id', 'ini'),
@@ -24,7 +24,7 @@ def generate_elmdir(xml_text):
             ('fin_tag', ''),
             ('tag', ''), ('atr', '')]
 
-    df_tags_inv = src.generate_elmdir.create_tags_inv(df_elmdir, include_atr=0)
+    df_tags_inv = src.xml_parser.generate_elmdir.create_tags_inv(df_elmdir, include_atr=0)
 
     return tokens, df, df_elmdir, df_tags_inv, df_integrity
 
@@ -95,4 +95,14 @@ def extract_elements(tag_set, tokens, df_elmdir):
     output = '\n'.join((tokens[i] for i in extracted_ids))
 
     return output
-    
+
+def main(xml_fp, out_fp, tag_set):
+
+    with open(xml_fp, 'r', encoding='utf-8') as f:
+        xml_text = f.read()
+
+    tokens, df, df_elmdir, df_tags_inv, df_integrity = generate_elmdir(xml_text)
+    extract_txt = extract_elements(tag_set, tokens, df_elmdir)
+
+    with open(out_fp, 'w', encoding='utf-8') as f:
+        f.write(extract_txt)
