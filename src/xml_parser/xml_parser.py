@@ -96,13 +96,3 @@ def extract_elements(tag_set, tokens, df_elmdir):
 
     return output
 
-def main(xml_fp, out_fp, tag_set):
-
-    with open(xml_fp, 'r', encoding='utf-8') as f:
-        xml_text = f.read()
-
-    tokens, df, df_elmdir, df_tags_inv, df_integrity = generate_elmdir(xml_text)
-    extract_txt = extract_elements(tag_set, tokens, df_elmdir)
-
-    with open(out_fp, 'w', encoding='utf-8') as f:
-        f.write(extract_txt)

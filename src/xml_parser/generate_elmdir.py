@@ -132,3 +132,5 @@ def create_tags_inv(df_elmdir, include_atr=0):
     df = df.drop_duplicates()
     df.columns = df.columns.get_level_values(0)
     df2 = df.pivot_table(values='layer', index=index_cols, aggfunc=list)
+
+    return df2
